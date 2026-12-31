@@ -47,6 +47,11 @@ namespace Arta.CodeAnalysis
             if (node is BoundBinaryExpression b)
             {
                 var left = EvaluateExpression(b.Left);
+                // The binder checks both operand types; evaluation respects short-circuiting.
+                if (b.Op.Kind == BoundBinaryOperatorKind.LogicalAnd && !(bool)left)
+                    return false;
+                if (b.Op.Kind == BoundBinaryOperatorKind.LogicalOr && (bool)left)
+                    return true;
                 var right = EvaluateExpression(b.Right);
 
                 switch (b.Op.Kind)

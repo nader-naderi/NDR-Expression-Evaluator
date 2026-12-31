@@ -1,43 +1,30 @@
-# Arta · expression evaluator
+# Arta · Expression Evaluator
 
-An educational C# project exploring how a small expression language separates syntax from meaning.
+A compact C# compiler-front-end and tree-walking expression evaluator. The original educational implementation explored how a language separates syntax, meaning and execution. This branch adds a small runnable CLI showcase, regression checks and a supported .NET 10 target without claiming a complete programming language.
 
-## Read the code in three passes
+## Quick demo
 
-1. [Lexer](Arta/CodeAnalysis/Syntax/Lexer.cs) turns source text into tokens.
-2. [Parser](Arta/CodeAnalysis/Syntax/Parser.cs) builds a syntax tree. Start at `ParseAssignmentExpression`, then follow `ParseBinaryExpression` to see how precedence affects grouping.
-3. [Binder](Arta/CodeAnalysis/Binding/Binder.cs) dispatches on the syntax kind. Compare the paths for a name, a literal and a binary operator. Inspect `Diagnostics` when binding fails.
-
-## Try a paper trace
-
-Compare `2 + 3 * 4` with `(2 + 3) * 4`. Before running anything, draw each tree. With standard arithmetic precedence the first root is addition and the second is multiplication. Step through `ParsePrimaryExpression` to find where the parentheses change the grouping, then inspect `BindParenthesizedExpression`.
-
-## Build the library
-
-The [project file](Arta/Arta.csproj) targets .NET 6. With a compatible SDK and targeting pack, run from the repository root:
+Requires the .NET 10 SDK. Run from the repository root:
 
 ```sh
-dotnet build Arta/Arta.csproj
-```
-
-This command builds the analysis library. To explore the parser interactively, use a debugger or a calling program invoking `SyntaxTree.Parse`.
-
-## Scope and implementation notes
-
-This historical .NET library contains a recursive syntax parser, typed operator binding and a tree-walking [Evaluator](Arta/CodeAnalysis/Evaluator.cs), including arithmetic and logical operator cases. It is useful as a compact compiler-front-end learning example.
-
-The default branch's name and assignment binding methods currently throw `NotImplementedException`; they should not be described as supported language features. The lexer/parser and binder are internal, and no public command-line entry point was verified on this branch. The separate `Unary-Operators` branch contains earlier project structure and a Program.cs entry point; it is not the documented default build path.
-
-**Status:** Educational prototype. GitHub Actions verified the Release build and all 14 syntax regression cases on the hardening branch ([run 52942864820](https://github.com/nader-naderi/NDR-Expression-Evaluator/actions/runs/52942864820)). No completed language implementation, runtime semantics coverage or production compatibility is asserted.
-
-## Syntax hardening and regression tests
-
-The hardening changes fix offset-based lexer lookahead, corrects the inequality lexeme and number diagnostic, uses unary precedence for prefix operators, distinguishes equality from assignment grammar and classification, and gives recovery/EOF tokens zero-width spans. Assignment syntax is parsed but binding remains intentionally unimplemented; no variable evaluation is claimed. The original implementation remains available in the repository history.
-
-Run the xUnit regression project with a compatible .NET 6 SDK:
-
-```sh
+dotnet run --project NDRExpressionEvaluator.CodeAnalysis -- --demo
+dotnet run --project NDRExpressionEvaluator.CodeAnalysis -- --eval "2 + 3 * 4" --tree
 dotnet test Arta.Tests/Arta.Tests.csproj --configuration Release
 ```
 
-The GitHub workflow runs tests only on the engineering branch, main and pull requests targeting main. Test coverage includes operator lexemes, precedence and grouping, invalid operators, overflow diagnostics and missing tokens. .NET 6 is the historical target and no support/security modernization is claimed. See the workflow run for actual test results.
+The demo should show 14 for `2 + 3 * 4`, 20 for `(2 + 3) * 4`, True for `!false` and `1 != 2`, and False for `false && (1 / 0 == 0)`. Invalid inputs return diagnostics and a nonzero status via `--eval`. Without arguments the program starts the interactive REPL; blank input exits. `#showTree` toggles syntax-tree printing.
+
+## Architecture tour
+
+1. [Lexer](Arta/CodeAnalysis/Syntax/Lexer.cs) recognizes tokens and source spans.
+2. [Parser](Arta/CodeAnalysis/Syntax/Parser.cs) builds a syntax tree with unary and binary precedence, grouping and assignment syntax.
+3. [Binder](Arta/CodeAnalysis/Binding/Binder.cs) resolves supported operators using operand types; names and assignment are diagnosed as unsupported.
+4. [Compilation](Arta/CodeAnalysis/Compilation.cs) stops at syntax or binding errors rather than evaluating invalid trees.
+5. [Evaluator](Arta/CodeAnalysis/Evaluator.cs) walks the bound tree, including short-circuit semantics for logical operators.
+6. [CLI](NDRExpressionEvaluator.CodeAnalysis/Program.cs) and [tests](Arta.Tests) expose the behavior for review.
+
+## Scope and verification
+
+This is an expression-only educational prototype. No variable storage, function calls, bytecode, JIT, or production-language support is claimed. Integer arithmetic generally follows historical C# int behavior; division-by-zero and thrown arithmetic overflow return diagnostics. No checked arithmetic guarantee.
+
+The earlier syntax hardening was verified at [this post-merge CI run](https://github.com/nader-naderi/NDR-Expression-Evaluator/actions/runs/52945897115) (14 syntax regression checks). The [recruiter-demo CI run 53023951275](https://github.com/nader-naderi/NDR-Expression-Evaluator/actions/runs/53023951275) passed 27/27 tests on Windows and Linux under .NET 10, and the actual published CLI matched its expected transcript, syntax-tree output and diagnostic exit cases. [Windows demo archive](https://github.com/nader-naderi/NDR-Expression-Evaluator/actions/runs/53023951275/artifacts/18353921503) · [Linux demo archive](https://github.com/nader-naderi/NDR-Expression-Evaluator/actions/runs/53023951275/artifacts/18353706969). These artifacts are subject to Actions retention; source instructions remain reproducible. Continue checking the latest [Actions](https://github.com/nader-naderi/NDR-Expression-Evaluator/actions) for subsequent commits. The project history distinguishes original learning work from later AI-assisted verification and demonstration improvements. Existing license remains unchanged.
