@@ -30,7 +30,7 @@ namespace Arta.CodeAnalysis.Syntax
         public SyntaxToken EqualsToken { get; }
         public ExpressionSyntax Expression { get; }
 
-        public override SyntaxKind Kind => SyntaxKind.NameExpression;
+        public override SyntaxKind Kind => SyntaxKind.AssignmentExpression;
 
         public override IEnumerable<SyntaxNode> GetChildern()
         {

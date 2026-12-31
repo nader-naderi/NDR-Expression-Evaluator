@@ -25,7 +25,7 @@ namespace Arta.CodeAnalysis.Syntax
             if (index >= _text.Length)
                 return '\0';
 
-            return _text[_position];
+            return _text[index];
         }
 
         private void Next()
@@ -35,7 +35,7 @@ namespace Arta.CodeAnalysis.Syntax
         public SyntaxToken Lex()
         {
             if (_position >= _text.Length)
-                return new SyntaxToken(SyntaxKind.EndOfFileToken, _position, "\0", null);
+                return new SyntaxToken(SyntaxKind.EndOfFileToken, _position, "", null);
             var start = _position;
             if (Char.IsDigit(Current))
             {
@@ -47,7 +47,7 @@ namespace Arta.CodeAnalysis.Syntax
                 var text = _text.Substring(start, length);
 
                 if (!int.TryParse(text, out var value))
-                    _diagnostics.ReportInvalidNumber(new TextSpan(start, length), _text, typeof(int));
+                    _diagnostics.ReportInvalidNumber(new TextSpan(start, length), text, typeof(int));
 
                 return new SyntaxToken(SyntaxKind.NumberToken, start, text, value);
             }
@@ -119,7 +119,7 @@ namespace Arta.CodeAnalysis.Syntax
                     if (LookAhead == '=')
                     {
                         _position += 2;
-                        return new SyntaxToken(SyntaxKind.BangEqualsToken, start, "1=", null);
+                        return new SyntaxToken(SyntaxKind.BangEqualsToken, start, "!=", null);
                     }
                     else
                     {
