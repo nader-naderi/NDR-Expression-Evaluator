@@ -21,3 +21,11 @@ dotnet build Arta/Arta.csproj
 ```
 
 This command builds the analysis library. To explore the parser interactively, use a debugger with a calling program or test in the same assembly.
+
+## Scope and implementation notes
+
+This historical .NET library contains a recursive syntax parser, typed operator binding and a tree-walking [Evaluator](Arta/CodeAnalysis/Evaluator.cs), including arithmetic and logical operator cases. It is useful as a compact compiler-front-end learning example.
+
+The default branch's name and assignment binding methods currently throw `NotImplementedException`; they should not be described as supported language features. The lexer/parser and binder are internal, and no public command-line entry point was verified on this branch. The separate `Unary-Operators` branch contains earlier project structure and a Program.cs entry point; it is not the documented default build path.
+
+**Status:** Educational prototype. Build command above is based on the verified project target; no build or execution was performed for this README review. No completed language implementation or production compatibility is asserted.
