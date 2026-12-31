@@ -42,12 +42,14 @@ namespace Arta.CodeAnalysis.Binding
 
         private BoundExpression BindAssignmentExpression(AssignmentExpressionSyntax syntax)
         {
-            throw new NotImplementedException();
+            _diagnostics.Report(syntax.IdentifireToken.Span, "Variable assignment is not supported by this expression-only evaluator.");
+            return new BoundLiteralExpression(0);
         }
 
         private BoundExpression BindNameExpression(NameExpressionSyntax syntax)
         {
-            throw new NotImplementedException();
+            _diagnostics.Report(syntax.IdentifireToken.Span, "Variable names are not supported by this expression-only evaluator.");
+            return new BoundLiteralExpression(0);
         }
 
         private BoundExpression BindUnaryExpression(UnaryExpressionSyntax syntax)

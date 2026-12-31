@@ -3,29 +3,37 @@ using Arta.CodeAnalysis.Binding;
 
 namespace Arta.CodeAnalysis
 {
-    // Like what the Roslyn is doing, we use a Concept of Complitaion for not to expose Our Binder.
     public class Compilation
     {
-        public Compilation(SyntaxTree syntax)
-        {
-            Syntax = syntax;
-        }
-
+        public Compilation(SyntaxTree syntax) => Syntax = syntax;
         public SyntaxTree Syntax { get; }
 
         public EvaluationResult Evaluate()
         {
+            if (Syntax.Diagnostics.Count != 0)
+                return new EvaluationResult(Syntax.Diagnostics, null);
+
             var binder = new Binder();
             var boundExpression = binder.BindExpression(Syntax.Root);
-
-            var diagnostics = Syntax.Diagnostics.Concat(binder.Diagnostics).ToArray();
-            if (diagnostics.Any())
+            var diagnostics = binder.Diagnostics.ToArray();
+            if (diagnostics.Length != 0)
                 return new EvaluationResult(diagnostics, null);
 
-            var evaluator = new Evaluator(boundExpression);
-            var value = evaluator.Evaluate();
-
-            return new EvaluationResult(Array.Empty<Diagnostics>(), value);
+            try
+            {
+                return new EvaluationResult(Array.Empty<Diagnostics>(), new Evaluator(boundExpression).Evaluate());
+            }
+            catch (DivideByZeroException)
+            {
+                return RuntimeError("Division by zero.");
+            }
+            catch (OverflowException)
+            {
+                return RuntimeError("Arithmetic overflow.");
+            }
         }
+
+        private EvaluationResult RuntimeError(string message) =>
+            new(new[] { new Diagnostics(new TextSpan(0, Syntax.EndOfFileToken.Position), message) }, null);
     }
 }

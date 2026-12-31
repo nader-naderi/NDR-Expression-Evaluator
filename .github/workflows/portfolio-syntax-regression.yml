@@ -1,21 +1,36 @@
-name: Portfolio syntax regression
+name: Expression evaluator verification
 on:
   push:
-    branches:
-      - engineering/portfolio-hardening
-      - main
+    branches: [engineering/portfolio-hardening, engineering/recruiter-demo, main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  syntax-regression:
-    runs-on: ubuntu-latest
+  verification:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '6.0.x'
-      - run: dotnet test Arta.Tests/Arta.Tests.csproj --configuration Release --logger "console;verbosity=normal"
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test syntax and evaluation
+        run: dotnet test Arta.Tests/Arta.Tests.csproj --configuration Release --logger "console;verbosity=normal" "-p:WarningsAsErrors=NU1903%3BNU1904"
+      - name: Publish framework-dependent CLI
+        run: dotnet publish NDRExpressionEvaluator.CodeAnalysis/NDRExpressionEvaluator.CodeAnalysis.csproj --configuration Release --output demo-dist "-p:WarningsAsErrors=NU1903%3BNU1904"
+      - name: Verify published executable
+        run: python tools/verify-demo.py demo-dist/NDRExpressionEvaluator.CodeAnalysis.dll
+      - name: Upload runnable demo
+        uses: actions/upload-artifact@v4
+        with:
+          name: expression-evaluator-${{ runner.os }}
+          path: demo-dist/
+          if-no-files-found: error

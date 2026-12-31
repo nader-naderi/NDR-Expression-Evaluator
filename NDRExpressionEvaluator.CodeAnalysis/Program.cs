@@ -1,125 +1,91 @@
-﻿using System;
-using System.Linq;
-
 using Arta.CodeAnalysis;
 using Arta.CodeAnalysis.Syntax;
-using Arta.CodeAnalysis.Binding;
 
-namespace NDRExpressionEvaluator
+namespace NDRExpressionEvaluator;
+
+internal static class Program
 {
-    internal static class program
+    private static int Main(string[] args)
     {
-        // Entry point.
-        private static void Main()
+        if (args.Length == 1 && args[0] == "--demo")
         {
-            bool showTree = false;
-            while (true)
+            foreach (var source in new[] { "2 + 3 * 4", "(2 + 3) * 4", "!false", "1 != 2", "false && (1 / 0 == 0)" })
             {
-                Console.Write("> ");
-
-                var line = Console.ReadLine();
-
-                if (string.IsNullOrWhiteSpace(line))
-                    return;
-
-                if (line == "#showTree")
+                var result = Evaluate(source);
+                if (result.Diagnostics.Count != 0)
                 {
-                    showTree = !showTree;
-                    Console.WriteLine(showTree ? "showing parse tree" : "Not showing parse trees");
-                    continue;
+                    WriteDiagnostics(result);
+                    return 1;
                 }
-                else if (line == "#cls")
-                {
-                    Console.Clear();
-                    continue;
-                }
-
-                SyntaxTree syntaxTree = SyntaxTree.Parse(line);
-                var compilation = new Compilation(syntaxTree);
-                var result = compilation.Evaluate();
-
-                var diagnostics = result.Diagnostics;
-
-                if (showTree)
-                {
-                    var color = Console.ForegroundColor;
-
-                    Console.ForegroundColor = ConsoleColor.DarkGray;
-
-                    PrettyPrint(syntaxTree.Root);
-
-                    Console.ResetColor();
-                }
-
-                if (!diagnostics.Any())
-                {
-                    Console.WriteLine("Result : " + result.Value);
-                }
-                else
-                {
-                    Console.ForegroundColor = ConsoleColor.Red;
-
-                    foreach (var diagnostic in diagnostics)
-                    {
-                        Console.WriteLine();
-                        Console.ForegroundColor = ConsoleColor.Red;
-                        Console.WriteLine(diagnostic);
-                        Console.ResetColor();
-
-
-                        var prefix = line.Substring(0, diagnostic.Span.Start);
-
-                        var error = line.Substring(diagnostic.Span.Start, diagnostic.Span.Length);
-
-                        var suffix = line.Substring(diagnostic.Span.End);
-
-                        Console.Write("    ");
-                        Console.Write(prefix);
-
-                        Console.ForegroundColor = ConsoleColor.DarkRed;
-                        Console.Write(error);
-                        Console.ResetColor();
-                        Console.Write(suffix);
-                        Console.WriteLine();
-                    }
-                    Console.WriteLine();
-
-                }
+                Console.WriteLine($"{source} = {result.Value}");
             }
+            return 0;
         }
 
-        static void PrettyPrint(SyntaxNode node, string indent = "", bool isLast = true)
+        if (args.Length is 2 or 3 && args[0] == "--eval" && (args.Length == 2 || args[2] == "--tree"))
+            return Run(args[1], args.Length == 3);
+
+        if (args.Length != 0)
         {
-            // └──
-            // ├──
-            // │
+            Console.Error.WriteLine("Usage: --demo | --eval \"expression\" [--tree]");
+            return 2;
+        }
 
-            var marker = isLast ? "└──" : "├──";
-
-            Console.Write(indent);
-
-            Console.Write(marker);
-
-            Console.Write(node.Kind);
-
-            if (node is SyntaxToken t && t.Value != null)
+        var showTree = false;
+        while (true)
+        {
+            Console.Write("> ");
+            var line = Console.ReadLine();
+            if (string.IsNullOrWhiteSpace(line))
+                return 0;
+            if (line == "#showTree")
             {
-                Console.Write(" ");
-                Console.Write(t.Value);
+                showTree = !showTree;
+                Console.WriteLine(showTree ? "Showing parse tree." : "Hiding parse tree.");
+                continue;
             }
-
-            Console.WriteLine();
-
-            indent += isLast ? "     " : "│   ";
-
-            var lastChild = node.GetChildern().LastOrDefault();
-
-            foreach (var child in node.GetChildern())
+            if (line == "#cls")
             {
-                PrettyPrint(child, indent, child == lastChild);
+                if (!Console.IsOutputRedirected) Console.Clear();
+                continue;
             }
+            Run(line, showTree);
         }
     }
 
+    private static EvaluationResult Evaluate(string source) => new Compilation(SyntaxTree.Parse(source)).Evaluate();
 
+    private static int Run(string source, bool showTree)
+    {
+        var tree = SyntaxTree.Parse(source);
+        if (showTree) PrettyPrint(tree.Root);
+        var result = new Compilation(tree).Evaluate();
+        if (result.Diagnostics.Count != 0)
+        {
+            WriteDiagnostics(result);
+            return 1;
+        }
+        Console.WriteLine($"Result: {result.Value}");
+        return 0;
+    }
+
+    private static void WriteDiagnostics(EvaluationResult result)
+    {
+        foreach (var diagnostic in result.Diagnostics)
+            Console.Error.WriteLine($"Error [{diagnostic.Span.Start},{diagnostic.Span.End}): {diagnostic.Message}");
+    }
+
+    private static void PrettyPrint(SyntaxNode node, string indent = "", bool isLast = true)
+    {
+        Console.Write(indent);
+        Console.Write(isLast ? "└──" : "├──");
+        Console.Write(node.Kind);
+        if (node is SyntaxToken token && token.Value is not null)
+            Console.Write($" {token.Value}");
+        Console.WriteLine();
+        indent += isLast ? "   " : "│  ";
+        var children = node.GetChildern().ToArray();
+        for (var i = 0; i < children.Length; i++)
+            PrettyPrint(children[i], indent, i == children.Length - 1);
+    }
 }
