@@ -28,6 +28,9 @@ jobs:
         run: dotnet publish NDRExpressionEvaluator.CodeAnalysis/NDRExpressionEvaluator.CodeAnalysis.csproj --configuration Release --output demo-dist "-p:WarningsAsErrors=NU1903%3BNU1904"
       - name: Verify published executable
         run: python tools/verify-demo.py demo-dist/NDRExpressionEvaluator.CodeAnalysis.dll
+      - name: Add demo instructions
+        shell: bash
+        run: cp docs/DEMO-GUIDE.md demo-dist/START-HERE.md
       - name: Upload runnable demo
         uses: actions/upload-artifact@v4
         with:
