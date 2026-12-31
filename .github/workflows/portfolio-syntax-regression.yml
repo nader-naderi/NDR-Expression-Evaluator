@@ -1,0 +1,17 @@
+name: Portfolio syntax regression
+on:
+  push:
+    branches:
+      - engineering/portfolio-hardening
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '6.0.x'
+      - run: dotnet test Arta.Tests/Arta.Tests.csproj --configuration Release --logger "console;verbosity=normal"
